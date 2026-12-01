@@ -25,6 +25,7 @@ class TreeResource extends JsonResource
                 'id' => $this->seedType->id,
                 'name' => $this->seedType->name,
                 'cuidados_por_nivel' => $this->seedType->cuidados_por_nivel,
+                'monedas_cosecha' => $this->seedType->monedas_cosecha,
             ]),
             'level' => $this->nivel,
             'health' => $this->salud,

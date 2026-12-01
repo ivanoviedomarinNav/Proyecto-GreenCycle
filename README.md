@@ -1,15 +1,19 @@
 # GreenCycle
 
-Proyecto base para el curso **TM4100**, preparado para desarrollar aplicaciones web con Laravel en un entorno reproducible.
-GreenCycle es un proyecto de curso que como objetivo tiene crear un sistema web en el que los usuarios podrán crear un ecosistema virtual donde el principal objetivo es hacer crecer un árbol, el usuario podrá cuidar una variedad de arboles que crecerán dependiente del tiempo que transcurra, como se cuiden y de la atención que se le administre ademas de como usemos los objetos con estos arboles, si los arboles no se cuidan estos pueden morir pero si al contrario un árbol consigue el nivel máximo este empezara a dar frutos, los cuales son monedas para utilizar en la tienda.
+Proyecto del curso **TM4100**: una aplicación web gamificada en la que cada persona administra un vivero digital.
+Cada árbol tiene tipo de semilla, nivel, salud, progreso y estado. El servidor aplica las reglas de crecimiento
+(cuidado, cooldown, niveles, madurez) y de economía (cosecha, monedas, tienda, inventario y mejoras), y la interfaz
+las consume mediante Fetch.
 
-Este documento resume el avance alcanzado en el Sprint 1, cubriendo los siguientes componentes: el sistema de autenticación de usuarios, el diseño del modelo de datos, la API inicial para la gestión de árboles y la interfaz base del proyecto, en este sprint se alcanzaron los siguientes objetivos específicos:
-#Proposito
-Habilitar el registro y el inicio de sesión de usuarios.
-Diseñar el modelo de datos base (usuarios y árboles) con una estructura flexible que permita, más adelante, incorporar catálogo, inventario y efectos sin necesidad de rediseñar la base de datos.
-Desarrollar una API REST protegida por autenticación, que restrinja las acciones únicamente a los recursos pertenecientes al usuario autenticado.
-Crear una interfaz base capaz de consumir dicha API mediante peticiones Fetch.
-Seguir el patrón de arquitectura MVC apoyándose en Laravel, haciendo uso de migraciones, seeders y el ORM Eloquent.
+**Aplicación desplegada:** https://greencycle-ivan-yoel.onrender.com · **Salud del servicio:** `/up`
+
+## Alcance por sprint
+
+| Sprint | Contenido |
+|---|---|
+| 1 | Autenticación (Sanctum), modelo de datos, autorización por propiedad, API de árboles e interfaz base |
+| 2 | Cuidado, progreso, niveles, estados, cooldown validado en el servidor y pruebas de las reglas temporales |
+| 3 | Cosecha, monedas, tienda, inventario, mejoras (Acelerador, Riego automático, Semilla especial), concurrencia/idempotencia, dashboard completo, despliegue y documentación |
 
 ## Tecnologías
 
@@ -237,207 +241,220 @@ git switch main
 git pull origin main
 ```
 
-## Configuración pendiente
+## Cuentas demo
 
-Antes de ejecutar el proyecto, sustituya:
+Se crean con `php artisan migrate --seed` (repetible: no duplica datos).
 
-```text
-URL_DE_NEON_DEVELOPMENT
-```
+| Nombre | Correo | Contraseña | Datos |
+|---|---|---|---|
+| UsuarioPr | `UsuarioPrueba@gmail.com` | `Prueba123` | 20 monedas, 3 árboles: uno nuevo, uno a un cuidado de madurar y uno maduro listo para cosechar |
+| UsuarioDos | `UsuarioDos@gmail.com` | `Prueba123` | 0 monedas, 1 árbol (sirve para comprobar que no se puede operar sobre árboles ajenos) |
 
-por la cadena de conexión de la base de datos de desarrollo en Neon.
-## Funcionalidades del Sprint
-Alcance actual: hasta el momento, la aplicación cubre las funciones esenciales de registro e inicio de sesión, siembra de árboles, y consulta tanto del listado como del detalle individual de los árboles pertenecientes a cada usuario. Se dejó lista la estructura inicial del modelo de datos, junto con sus relaciones y los seeders correspondientes. Aspectos como las reglas basadas en tiempo (cuidados, cooldown, deterioro), así como la economía del juego y el sistema de inventario, quedan planificados para sprints posteriores.
+> El correo distingue mayúsculas y minúsculas: escríbalo tal como aparece. Las credenciales demo se entregan al docente por el medio privado indicado.
 
-Lo desarrollado hasta ahora incluye:
+## Reglas del juego
 
-Registro de nuevos usuarios.
-Manejo de sesión (inicio y cierre) a través de Laravel Sanctum.
-Endpoints y rutas privadas con protección de acceso.
-Estructura inicial del modelo de datos (usuarios, árboles y tipos de semilla).
-Migraciones y seeders que permiten reproducir el entorno de datos.
-Control de autorización basado en propiedad, de modo que cada usuario únicamente puede ver o modificar sus propios árboles.
-Endpoint para la creación de árboles (POST /api/trees).
-Endpoint para obtener el listado de árboles del usuario.
-Endpoint para consultar el detalle de un árbol específico.
-Panel inicial (dashboard) que permite registrarse, iniciar sesión, plantar árboles y visualizarlos.
-Conexión entre frontend y backend mediante Fetch API, contemplando los distintos estados de la interfaz (cargando, éxito, error y vacío) sin necesidad de recargar la página por completo.
+| Elemento | Regla |
+|---|---|
+| Estado inicial | Nivel 0, salud 100, progreso 0, estado `ACTIVE` (lo fija el servidor) |
+| Cuidado | +1 progreso y +20 salud (máximo 100); un árbol se cuida cada 60 min |
+| Nivel | Al completar los cuidados del tipo de semilla (5 en el básico, 3 en la especial) sube un nivel y el progreso vuelve a 0 |
+| Madurez | Nivel máximo 10: el árbol pasa a `MATURE` y puede cosecharse |
+| Cosecha | Un árbol `MATURE` se cosecha **una sola vez** (`HARVESTED`) y acredita las monedas de su tipo de semilla (10 básico, 7 especial) |
+| Estados terminales | `DEAD`, `MATURE` y `HARVESTED` no reciben cuidados; `DEAD` y `HARVESTED` quedan en el historial |
+| Tiempo | Toda regla temporal se calcula en el servidor; los contadores del frontend son informativos |
 
-## Usuario de Prueba
+### Tienda e inventario
 
-Se crea automáticamente con `php artisan migrate --seed` (seeder `DemoUserSeeder`, repetible sin duplicar datos).
-
-| Nombre | Correo | Contraseña |
+| Ítem | Costo | Efecto |
 |---|---|---|
-| UsuarioPr | UsuarioPrueba@gmail.com | Prueba123 |
+| Acelerador | 5 | Durante 2 h, los cuidados manuales del árbol elegido esperan 30 min en lugar de 60 |
+| Riego automático | 8 | Durante 6 h cuida el árbol elegido cada hora |
+| Semilla especial | 15 | Planta un árbol que necesita 3 cuidados por nivel y entrega 7 monedas al cosechar |
 
-> El correo distingue mayúsculas y minúsculas: escríbalo tal como aparece.
-## Equipo y Detalles
-- Yoel Gonzales Gonzales - Ivan Oviedo Marin
+Precios, duraciones y recompensas viven en la base de datos (seeder `ItemSeeder`); el cliente nunca los envía.
 
-## Estado del Proyecto
-Sprint 2: lógica de cuidado, niveles, estados y cooldown en el backend
+### Decisiones sobre los puntos que el enunciado deja abiertos
 
-## Versión evaluada del Sprint 1
+| Punto | Decisión |
+|---|---|
+| Árboles activos por usuario | Máximo **5** entre `ACTIVE` y `MATURE` sin cosechar (configurable con `GREENCYCLE_MAX_ACTIVE_TREES`). Los árboles `DEAD` y `HARVESTED` no cuentan |
+| ¿El Acelerador modifica un cooldown en curso? | **No.** Solo afecta a los cuidados manuales que se hagan mientras esté vigente; un cooldown ya iniciado conserva su fecha |
+| ¿El Riego automático respeta el cooldown? | **Sí.** Comparte `next_care_at` con el cuidado manual: si el riego ya cuidó, el cuidado manual debe esperar. Cuida a la cadencia del cooldown dentro de `[inicio, vencimiento)` (6 cuidados en 6 h) y se detiene si el árbol deja de estar `ACTIVE` |
+| ¿Interacción Acelerador + Riego? | El Acelerador no cambia la cadencia del riego automático (solo mejora cuidados manuales) |
+| Efecto repetido | No se puede activar el mismo efecto en el mismo árbol mientras esté vigente (409 y no se consume). Puede aplicarse a otro árbol o después de que venza |
+| Semilla especial | Se compra y, al usarla desde el inventario, planta un árbol; no se puede plantar directamente desde `POST /api/trees` |
+| Saldo insuficiente | 422 `INSUFFICIENT_COINS`; no se modifica ningún registro |
+| Deterioro por inactividad | Fuera del alcance de la guía del Sprint 2/3; los campos temporales (`last_decay_at`) ya existen en el modelo |
 
-La entrega del Sprint 1 corresponde al tag **`sprint-1-final`**. Para abrir exactamente esa versión:
+## Arquitectura
 
-```powershell
-git fetch --tags
-git checkout sprint-1-final
+```
+Petición HTTP → Ruta (auth:sanctum) → Controller → Form Request (valida entrada)
+                                          │            └─ Policy (propiedad del recurso)
+                                          └→ Service (regla de negocio + transacción)
+                                                 └→ Models (Eloquent) → PostgreSQL
+Respuesta ← Resource (único contrato JSON) / Exception de dominio (JSON con `code` estable)
 ```
 
-## Endpoints del Sprint 1
+| Capa | Responsabilidad | Archivos |
+|---|---|---|
+| Rutas | Un solo contrato `/api`, todas las privadas bajo `auth:sanctum` | `routes/api.php` |
+| Form Requests | Validan solo lo que el cliente puede enviar | `app/Http/Requests` |
+| Policies | Propiedad del árbol (`view`, `care`, `harvest`, `useItem`) | `app/Policies/TreePolicy.php` |
+| Controllers | Delgados: autorizan, llaman al servicio y arman la respuesta | `app/Http/Controllers/Api` |
+| Services | Reglas de negocio y transacciones | `TreeCareService`, `TreeGrowth`, `AutoCareService`, `HarvestService`, `ShopService`, `ItemUseService`, `TreePlantingService` |
+| Resources | Único punto que define el JSON (`level`, `health`, `progress`, `status`…) | `app/Http/Resources` |
+| Excepciones de dominio | Errores esperados → JSON con `code`, sin ensuciar el log | `app/Exceptions` |
+| Configuración | Reglas numéricas y tiempos | `config/greencycle.php` |
 
-| Método | Ruta | Auth | Descripción | Códigos |
-|---|---|---|---|---|
-| POST | `/api/register` | No | Crea la cuenta y devuelve token | 201, 422 |
-| POST | `/api/login` | No | Inicia sesión y devuelve token | 200, 422 |
-| POST | `/api/logout` | Sí | Revoca el token actual | 200, 401 |
-| GET | `/api/me` | Sí | Usuario autenticado | 200, 401 |
-| GET | `/api/trees` | Sí | Lista los árboles propios | 200, 401 |
-| GET | `/api/trees/{tree}` | Sí | Detalle de un árbol propio | 200, 401, 403, 404 |
-| POST | `/api/trees` | Sí | Planta un árbol (solo recibe `seed_type_id`) | 201, 401, 422 |
-| POST | `/api/trees/{tree}/care` | Sí | Cuida un árbol propio (Sprint 2) | 200, 401, 403, 404, 409 |
+## API
 
-Las respuestas de árboles pasan por `TreeResource`, que define en un único lugar los atributos expuestos. Nivel, salud, progreso, estado y fechas los fija siempre el servidor.
+Documentación completa con cuerpos, respuestas y errores: [`docs/API.md`](docs/API.md) ·
+Colección Postman: [`docs/GreenCycle.postman_collection.json`](docs/GreenCycle.postman_collection.json) ·
+Diagrama entidad-relación: [`docs/ERD.md`](docs/ERD.md).
 
-## Estados de la interfaz y flujo Fetch
+| Método | Ruta | Descripción | Códigos |
+|---|---|---|---|
+| POST | `/api/register` | Crea la cuenta y devuelve el token | 201, 422 |
+| POST | `/api/login` | Inicia sesión y devuelve el token | 200, 422 |
+| POST | `/api/logout` | Revoca el token actual | 200, 401 |
+| GET | `/api/me` | Usuario autenticado y saldo | 200, 401 |
+| GET | `/api/seed-types` | Semillas que se pueden plantar | 200, 401 |
+| GET | `/api/trees` | Árboles propios | 200, 401 |
+| GET | `/api/trees/{tree}` | Detalle de un árbol propio | 200, 401, 403, 404 |
+| POST | `/api/trees` | Planta un árbol | 201, 401, 409, 422 |
+| POST | `/api/trees/{tree}/care` | Cuida un árbol | 200, 401, 403, 404, 409 |
+| POST | `/api/trees/{tree}/harvest` | Cosecha un árbol maduro (una sola vez) | 200, 401, 403, 404, 409 |
+| GET | `/api/shop/items` | Catálogo con precios y efectos | 200, 401 |
+| POST | `/api/shop/purchases` | Compra un ítem | 201/200, 401, 409, 422 |
+| GET | `/api/inventory` | Saldo, cantidades y efectos activos | 200, 401 |
+| POST | `/api/inventory/{item}/use` | Usa un ítem (consume una unidad) | 200, 401, 403, 404, 409, 422 |
 
-El dashboard (ruta `/`, vista `resources/views/home.blade.php`) consume el API con Fetch, sin recargar la página.
+## Seguridad y validaciones
 
-| Acción | Antes | Durante | Éxito | Error |
-|---|---|---|---|---|
-| `GET /api/trees` | — | "Cargando..." | Lista de árboles | Vacío: "Aún no tienes árboles." · Error: mensaje · 401: vuelve al login |
-| `GET /api/trees/{tree}` | "Selecciona un árbol para ver su detalle." | "Cargando detalle..." | Tipo, nivel, salud, progreso y estado | 403: "No tienes permiso para ver este árbol." · 404: "El árbol no existe." · otro: "No se pudo cargar el detalle." |
-| `POST /api/trees` | Formulario habilitado | Botón deshabilitado ("Plantando...") | "Árbol plantado." y lista actualizada | Mensaje bajo el formulario (422/401) |
-| `POST /api/login` | Formulario | Botón deshabilitado ("Entrando...") | Pasa a la vista de árboles | Mensaje de error |
-| `POST /api/register` | Formulario | Botón deshabilitado ("Creando...") | Pasa a la vista de árboles | Mensaje de error |
-| `POST /api/logout` | Sesión activa | — | Vuelve al login | Limpia el token local igualmente |
+- **Autenticación:** tokens de Laravel Sanctum; contraseñas con hash; `logout` revoca el token.
+- **Autorización por propiedad:** `TreePolicy` en cuidado, cosecha, detalle y uso de ítems; un árbol ajeno responde 403 sin exponer datos.
+- **El servidor no confía en el cliente:** el cuerpo solo trae identificadores (`seed_type_id`, `item_id`, `tree_id`). Precios, recompensas, nivel, salud, progreso, estado, cantidades, duraciones y fechas los define el servidor. Hay pruebas que envían valores falsos y comprueban que se ignoran.
+- **Saldo:** nunca negativo (validación en el servicio y `CHECK (coins >= 0)` en PostgreSQL).
+- **Mensajes de error estables:** cada regla de negocio responde con `code` (ver `docs/API.md`).
+- **Producción:** `APP_DEBUG=false`; secretos solo en variables de entorno de Render.
+
+## Concurrencia e idempotencia
+
+Doble clic, reintentos o solicitudes simultáneas no duplican recompensas, compras ni consumos:
+
+| Operación | Estrategia |
+|---|---|
+| Cosecha | Transacción + bloqueo de la fila del árbol (`lockForUpdate`) + **control de estado**: solo `MATURE → HARVESTED`; la segunda solicitud encuentra `HARVESTED` y recibe 409 |
+| Compra | Transacción + bloqueo de la fila del usuario + **`Idempotency-Key`** única por `(user_id, idempotency_key)`; sin llave, el saldo y el bloqueo igualmente impiden gastar más de lo disponible |
+| Uso de ítem | Transacción + bloqueo de usuario, inventario y árbol; el efecto repetido se rechaza dentro del bloqueo y la unidad solo se descuenta si todo fue válido; `Idempotency-Key` para la semilla |
+| Cuidado | Transacción + bloqueo del árbol; la segunda solicitud simultánea encuentra el cooldown activo |
+| Plantar | Bloqueo de la fila del usuario para no superar el máximo de árboles |
+
+Orden de bloqueo: el **usuario siempre se bloquea primero**, y ningún flujo toma el bloqueo de un árbol para luego pedir el del usuario, por lo que no hay interbloqueos.
+El frontend deshabilita los botones durante la solicitud y reutiliza la misma `Idempotency-Key` si hay que reintentar.
+
+La prueba de concurrencia real (8 procesos simultáneos contra PostgreSQL) está en
+[`docs/verificacion/concurrency-check.php`](docs/verificacion/concurrency-check.php).
 
 ## Integridad de datos
 
-Además de las validaciones del API, la base de datos (PostgreSQL) protege las reglas críticas con restricciones (migración `harden_sprint1_schema`):
+La base de datos protege las reglas críticas aunque falle la validación de la aplicación:
 
 | Tabla | Restricción |
 |---|---|
 | `inventories` | `UNIQUE(user_id, item_id)` y `CHECK (quantity >= 0)` |
 | `users` | `CHECK (coins >= 0)` |
 | `items` | `CHECK (cost >= 0)` |
-| `trees` | `CHECK (salud BETWEEN 0 AND 100)`, `CHECK (nivel BETWEEN 0 AND 10)`, `CHECK (progreso >= 0)` y `CHECK (estado IN ('ACTIVE','MATURE','DEAD','HARVESTED'))` |
-| `active_effects` | Índice `(tree_id, item_id, expires_at)` para consultar efectos vigentes |
+| `trees` | `CHECK` de salud 0–100, nivel 0–10, progreso ≥ 0 y estado válido |
+| `purchases`, `item_uses` | `UNIQUE(user_id, idempotency_key)` |
+| `active_effects` | Índice `(tree_id, item_id, expires_at)` |
+| `trees`, `purchases`, `item_uses` → `users` | `RESTRICT`: un usuario con historial no puede borrarse |
 
 > Los `CHECK` y los cambios de llaves foráneas solo se aplican en PostgreSQL; las pruebas (SQLite en memoria) se saltan esa parte.
 
-### Estrategia para impedir efectos activos duplicados (Sprint 3)
+Política de borrado de cuentas: no existe eliminación de usuarios. Si se agrega, se usará anonimización o *soft delete* para conservar árboles `DEAD`/`HARVESTED` y compras.
 
-Al activar un efecto (por ejemplo, el acelerador) se ejecutará dentro de `DB::transaction`:
+## Riego automático y Scheduler
 
-1. Bloquear la fila del árbol con `lockForUpdate()`.
-2. Comprobar que no exista un efecto del mismo ítem para ese árbol con `expires_at > now()`.
-3. Insertar el efecto solo si no existe.
+El efecto del Riego automático se calcula con `AutoCareService`, que **reproduce los cuidados que debieron ocurrir** desde el inicio del efecto.
+Por eso es idempotente y da el mismo resultado lo ejecute el Scheduler, una petición del usuario o ambos:
 
-Así, dos solicitudes repetidas o simultáneas no crean dos efectos equivalentes ni consumen dos unidades del inventario.
+- Comando: `php artisan trees:auto-care` (programado cada minuto en `routes/console.php`).
+- En Render, `scripts/render-start.sh` inicia `php artisan schedule:work` en segundo plano.
+- Además, cuidar, cosechar y usar ítems "ponen al día" el árbol antes de validar, de modo que el resultado es correcto aunque el Scheduler no esté corriendo (por ejemplo, con el servicio gratuito suspendido).
+- Para trabajar en local: `php artisan schedule:work`.
 
-## Política de borrado de cuentas e historial
+## Estados de la interfaz y flujo Fetch
 
-Actualmente no existe eliminación de usuarios. Para conservar el historial de árboles `DEAD` y `HARVESTED` y de compras, las llaves foráneas `trees.user_id` y `purchases.user_id` usan `restrictOnDelete`: un usuario con historial no puede borrarse. Si en el futuro se agrega la eliminación de cuentas, se usará anonimización o *soft delete* en lugar de borrado en cascada.
+El dashboard (ruta `/`, `resources/views/home.blade.php`) consume el API con Fetch, sin recargar la página.
+Actualiza saldo, árboles, tienda, inventario y efectos después de **cada** acción, y vuelve a consultar al terminar un contador.
 
-## Pruebas automatizadas
+| Acción | Antes | Durante | Éxito | Error |
+|---|---|---|---|---|
+| Listar árboles / tienda / inventario | — | "Cargando…" | Lista | Vacío con mensaje · error con mensaje · 401 vuelve al login |
+| Ver detalle | "Selecciona un árbol…" | "Cargando detalle…" | Datos del árbol | 403, 404 u otro mensaje |
+| Plantar | Formulario habilitado | Botón deshabilitado | "Árbol plantado." y lista actualizada | Mensaje (límite, 422) |
+| Cuidar | Botón habilitado (o contador de cooldown) | Botón deshabilitado | Mensaje, nuevo contador | 409 con el mensaje del servidor |
+| Cosechar | Botón visible solo en árboles `MATURE` | **Confirmación** + botón deshabilitado | "+N monedas" y saldo actualizado | Mensaje del servidor |
+| Comprar | Botón deshabilitado si el saldo no alcanza | Botón deshabilitado + `Idempotency-Key` | Saldo e inventario actualizados | Mensaje (saldo insuficiente, etc.) |
+| Usar ítem | Selector de árbol activo | **Confirmación** + botón deshabilitado | Efecto activo con tiempo restante | Mensaje (efecto repetido, ítem no disponible…) |
+| Login / registro | Formulario | Botón deshabilitado | Pasa al dashboard | Mensaje de error |
+
+Accesibilidad: etiquetas en todos los campos, navegación por teclado, indicadores de foco, enlace "Saltar al contenido",
+mensajes en regiones `aria-live`, estados con texto e ícono (no solo color), barras `<progress>` con etiqueta y diseño adaptable (CSS Grid).
+
+## Pruebas
 
 ```powershell
 php artisan test
 ```
 
-Cubren autenticación (registro, login, logout, `me`), autorización por propiedad, creación de árboles con valores definidos por el servidor, validaciones, página de inicio y seeders repetibles.
-
-## Sprint 2: cuidado de árboles
-
-El cuidado se aplica por completo en el servidor (`TreeCareService`); el cliente no envía ningún dato que influya en el resultado. Esta entrega es solo de backend, sin consumo desde el frontend ni Scheduler.
-
-### Endpoint
-
-`POST /api/trees/{tree}/care` valida en este orden:
-
-1. **Propiedad:** el árbol debe ser del usuario autenticado (`TreePolicy::care`), si no, **403**.
-2. **Estado:** solo un árbol `ACTIVE` puede recibir cuidados. En `DEAD`, `MATURE` o `HARVESTED`, **409**.
-3. **Cooldown:** si `now() < next_care_at`, **409** con la fecha en que se podrá cuidar de nuevo.
-4. **Cuidado:** si todo es válido, se aplican las reglas y se responde **200**.
-
-Reglas de un cuidado válido:
-
-| Regla | Valor |
+| Archivo | Cubre |
 |---|---|
-| Progreso | +1 por cuidado |
-| Salud | +20, sin superar 100 |
-| Subida de nivel | Al completar los cuidados del tipo de semilla (5 en el árbol básico, 3 en la semilla especial): nivel +1 y progreso vuelve a 0 |
-| Madurez | Al llegar al nivel 10 el estado pasa a `MATURE` |
-| Cooldown | `next_care_at = now() + 60 minutos` |
+| `AuthApiTest` | Registro, login, logout, `me`, validaciones |
+| `TreeApiTest` | Listado, detalle, plantar, autorización por propiedad, valores del cliente ignorados |
+| `TreeCareTest` | Cuidado, salud, cooldown, ascenso de nivel, madurez, estados terminales, acceso cruzado |
+| `HarvestTest` | Cosecha única, recompensa del servidor, estados inválidos, acceso cruzado |
+| `ShopTest` | Catálogo, compra atómica, saldo insuficiente, idempotencia, precios del cliente ignorados |
+| `InventoryTest` | Inventario, Acelerador (reduce cooldown, vence, no repite), semilla especial, validaciones, idempotencia |
+| `AutoCareTest` | Riego automático (cadencia, expiración, cooldown compartido, idempotencia, comando programado) |
+| `TreePlantingTest` | Límite de árboles activos, semillas de tienda, `seed-types` |
+| `SeedersTest` | Seeders repetibles y cuentas demo |
 
-### Contrato JSON
+La CI usa SQLite en memoria. Las verificaciones sobre PostgreSQL (concurrencia real y recorrido del dashboard) están en `docs/verificacion/`.
 
-La representación de un árbol (`TreeResource`) usa las claves `id`, `seed_type`, `level`, `health`, `progress`, `status`, `last_cared_at`, `next_care_at`, `harvested_at` y `created_at`. Las fechas se devuelven en UTC (por ejemplo `2026-10-18T09:22:00Z`).
+## Despliegue en Render
 
-Cuidado exitoso (200):
+- Servicio Docker (FrankenPHP) definido en `render.yaml`; rama `main`; health check `/up`; despliegue automático cuando pasan los checks de CI.
+- Secretos en las variables de entorno de Render: `APP_KEY` (exclusiva de producción) y `DB_URL` (conexión directa de Neon `production`).
+- Al arrancar, `scripts/render-start.sh` ejecuta `php artisan migrate --force`, optimiza Laravel e inicia el Scheduler y FrankenPHP.
+- Ambientes separados: local con Neon `development`, CI con SQLite en memoria y Render con Neon `production`. No se comparten credenciales.
+- El plan gratuito se suspende por inactividad: abra la URL y espere a que responda antes de una demostración.
 
-```json
-{
-  "message": "Cuidado aplicado con éxito",
-  "tree": {
-    "id": 1,
-    "level": 1,
-    "health": 100,
-    "progress": 0,
-    "status": "ACTIVE",
-    "next_care_at": "2026-10-18T09:22:00Z"
-  }
-}
-```
+### Datos de producción para evaluación
 
-Cooldown activo (409):
+El catálogo de la tienda y las cuentas demo se crean en cada arranque con `php artisan db:seed --force`
+(`scripts/render-start.sh`). Los seeders son idempotentes (`updateOrCreate`), por lo que no duplican datos.
+No se necesita ejecutar nada desde la computadora contra `production`. Para desactivarlo, defina `SEED_ON_START=false` en Render.
 
-```json
-{
-  "error": "El árbol se encuentra en período de enfriamiento.",
-  "code": "TREE_ON_COOLDOWN",
-  "next_care_at": "2026-10-18T09:22:00Z"
-}
-```
+## Versiones evaluadas
 
-Estado terminal (409):
-
-```json
-{
-  "error": "El árbol está muerto y ya no puede recibir cuidados.",
-  "code": "TREE_NOT_CAREABLE",
-  "status": "DEAD"
-}
-```
-
-| Código HTTP | Cuándo |
+| Sprint | Tag |
 |---|---|
-| 200 | Cuidado aplicado |
-| 401 | Sin token válido |
-| 403 | El árbol pertenece a otro usuario |
-| 404 | El árbol no existe |
-| 409 | Árbol en estado terminal o en cooldown |
-
-### Decisiones de diseño
-
-- **Concurrencia:** el servicio ejecuta el cuidado dentro de una transacción y bloquea la fila del árbol (`lockForUpdate`), de modo que dos solicitudes simultáneas no aplican el mismo cuidado dos veces.
-- **Reglas configurables:** `config/greencycle.php` agrupa nivel máximo, salud máxima, salud por cuidado y duración del cooldown. Para demostraciones se puede acortar con `GREENCYCLE_CARE_COOLDOWN_MINUTES` en el `.env`.
-- **Errores del dominio:** `TreeOnCooldownException` y `TreeNotCarableException` se renderizan solas como JSON 409 y no se registran en el log, porque son errores esperados.
-- **Nombres:** la base de datos conserva las columnas en español (`nivel`, `salud`, `progreso`, `estado`); el API las expone como `level`, `health`, `progress` y `status`.
-
-### Pruebas del Sprint 2
+| 1 | `sprint-1-final` |
+| 2 | `sprint-2-final` |
+| 3 | `sprint-3-final` |
 
 ```powershell
-php artisan test --filter=TreeCareTest
+git fetch --tags
+git checkout sprint-3-final
 ```
 
-`tests/Feature/TreeCareTest.php` cubre: cuidado exitoso, recuperación de salud con tope en 100, bloqueo por cooldown sin modificar datos, ascenso de nivel tras 5 cuidados, evolución a `MATURE`, estados terminales (`DEAD`, `MATURE`, `HARVESTED`), recursos de otro usuario (403), usuario sin sesión (401), árbol inexistente (404) y valores del cliente ignorados.
+## Equipo y detalles
 
-## Versión evaluada del Sprint 2
+- Yoel Gonzales Gonzales
+- Ivan Oviedo Marin
 
-La entrega del Sprint 2 corresponde al tag **`sprint-2-final`**.
-
+Declaración de uso de IA y recursos externos: [`docs/DECLARACION_USO_IA.md`](docs/DECLARACION_USO_IA.md).

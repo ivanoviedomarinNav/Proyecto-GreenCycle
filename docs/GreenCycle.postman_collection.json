@@ -1,0 +1,525 @@
+{
+  "info": {
+    "name": "GreenCycle API",
+    "description": "Colección de la API de GreenCycle (Sprints 1 a 3). Inicie sesión primero: el token se guarda solo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://proyecto-greencycle.test/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "treeId",
+      "value": "1"
+    },
+    {
+      "key": "itemId",
+      "value": "1"
+    },
+    {
+      "key": "seedItemId",
+      "value": "3"
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "201 con usuario y token. Guarda el token automáticamente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nuevo Usuario\",\n  \"email\": \"nuevo@example.com\",\n  \"password\": \"Prueba123\",\n  \"password_confirmation\": \"Prueba123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) { pm.collectionVariables.set('token', data.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar sesión (cuenta demo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "200 con usuario y token. Guarda el token automáticamente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"UsuarioPrueba@gmail.com\",\n  \"password\": \"Prueba123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) { pm.collectionVariables.set('token', data.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Revoca el token actual."
+          }
+        },
+        {
+          "name": "Usuario autenticado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Incluye el saldo de monedas."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Árboles",
+      "item": [
+        {
+          "name": "Listar árboles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trees"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Detalle de un árbol",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trees/{{treeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trees",
+                "{{treeId}}"
+              ]
+            },
+            "description": "403 si pertenece a otro usuario; 404 si no existe."
+          }
+        },
+        {
+          "name": "Semillas disponibles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/seed-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "seed-types"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Plantar árbol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trees"
+              ]
+            },
+            "description": "201. Solo semillas iniciales; 409 TREE_LIMIT_REACHED si se alcanzó el máximo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seed_type_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cuidar árbol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trees/{{treeId}}/care",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trees",
+                "{{treeId}}",
+                "care"
+              ]
+            },
+            "description": "200 | 409 TREE_ON_COOLDOWN (con next_care_at) | 409 TREE_NOT_CAREABLE | 403 | 404."
+          }
+        },
+        {
+          "name": "Cosechar árbol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trees/{{treeId}}/harvest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trees",
+                "{{treeId}}",
+                "harvest"
+              ]
+            },
+            "description": "Solo árbol MATURE, una única vez. 409 TREE_NOT_HARVESTABLE."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda",
+      "item": [
+        {
+          "name": "Catálogo de la tienda",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shop/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "items"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Comprar ítem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Opcional: repetir la misma llave no cobra ni consume dos veces."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/shop/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "purchases"
+              ]
+            },
+            "description": "201 | 200 si es repetición | 422 INSUFFICIENT_COINS. Precio y cantidad los define el servidor.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventario",
+      "item": [
+        {
+          "name": "Ver inventario",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inventory",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inventory"
+              ]
+            },
+            "description": "Saldo, cantidades y efectos activos con tiempo restante."
+          }
+        },
+        {
+          "name": "Usar ítem sobre un árbol (Acelerador / Riego)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Opcional: repetir la misma llave no cobra ni consume dos veces."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inventory/{{itemId}}/use",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inventory",
+                "{{itemId}}",
+                "use"
+              ]
+            },
+            "description": "Consume una unidad y crea el efecto. 409 EFFECT_ALREADY_ACTIVE si ya está vigente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tree_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Usar Semilla especial",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Opcional: repetir la misma llave no cobra ni consume dos veces."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inventory/{{seedItemId}}/use",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inventory",
+                "{{seedItemId}}",
+                "use"
+              ]
+            },
+            "description": "Planta un árbol nuevo; no requiere tree_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

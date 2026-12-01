@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Tree extends Model
 {
@@ -45,5 +46,10 @@ class Tree extends Model
     public function seedType()
     {
         return $this->belongsTo(SeedType::class);
+    }
+
+    public function effects(): HasMany
+    {
+        return $this->hasMany(ActiveEffect::class);
     }
 }
