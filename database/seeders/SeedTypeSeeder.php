@@ -14,12 +14,13 @@ class SeedTypeSeeder extends Seeder
     {
         SeedType::updateOrCreate(
             ['name' => 'Árbol básico'],
-            ['cuidados_por_nivel' => 5, 'monedas_cosecha' => 10],
+            ['cuidados_por_nivel' => 5, 'monedas_cosecha' => 10, 'is_starter' => true],
         );
 
+        // Se obtiene en la tienda: requiere 3 cuidados por nivel y entrega 7 monedas.
         SeedType::updateOrCreate(
             ['name' => 'Semilla especial'],
-            ['cuidados_por_nivel' => 3, 'monedas_cosecha' => 7],
+            ['cuidados_por_nivel' => 3, 'monedas_cosecha' => 7, 'is_starter' => false],
         );
     }
 }

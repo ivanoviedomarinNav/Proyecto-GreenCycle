@@ -21,7 +21,8 @@ class AuthApiTest extends TestCase
 
         $response
             ->assertCreated()
-            ->assertJsonStructure(['user' => ['id', 'name', 'email'], 'token'])
+            ->assertJsonStructure(['user' => ['id', 'name', 'email', 'coins'], 'token'])
+            ->assertJsonPath('user.coins', 0)
             ->assertJsonMissingPath('user.password');
 
         $this->assertDatabaseHas('users', ['email' => 'yoel@test.com']);
@@ -86,7 +87,8 @@ class AuthApiTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/me')
             ->assertOk()
-            ->assertJsonPath('id', $user->id);
+            ->assertJsonPath('id', $user->id)
+            ->assertJsonPath('coins', 0);
     }
 
     public function test_logout_revokes_the_current_token(): void

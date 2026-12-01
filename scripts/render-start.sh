@@ -42,11 +42,27 @@ php artisan package:discover --ansi
 echo "Running database migrations..."
 php artisan migrate --force
 
+# Catálogo de la tienda y cuentas demo. Los seeders son idempotentes (updateOrCreate):
+# ejecutarlos en cada arranque no duplica datos. Se puede desactivar con SEED_ON_START=false.
+if [ "${SEED_ON_START:-true}" = "true" ]; then
+    echo "Seeding catalog and demo data..."
+    php artisan db:seed --force
+fi
+
 echo "Optimizing Laravel..."
 php artisan optimize
 
 # ============================================
-# 5. INICIO DEL SERVIDOR FRANKENPHP
+# 5. PROGRAMADOR DE TAREAS (RIEGO AUTOMÁTICO)
+# ============================================
+# Ejecuta `trees:auto-care` cada minuto en segundo plano. Si el servicio se
+# suspende (plan gratuito), el cálculo se pone al día en la siguiente ejecución
+# o en la siguiente petición del usuario, porque es idempotente.
+echo "Starting Laravel scheduler..."
+php artisan schedule:work &
+
+# ============================================
+# 6. INICIO DEL SERVIDOR FRANKENPHP
 # ============================================
 echo "Starting FrankenPHP on port ${PORT:-10000}..."
 
@@ -61,6 +77,7 @@ exec frankenphp run \
 # 3. Configura APP_URL y ASSET_URL.
 # 4. Prepara las carpetas escribibles.
 # 5. Ejecuta el descubrimiento de paquetes.
-# 6. Ejecuta las migraciones en Neon production.
+# 6. Ejecuta las migraciones y los seeders idempotentes en Neon production.
 # 7. Optimiza configuración, rutas, eventos y vistas.
-# 8.Inicia FrankenPHP.
+# 8. Inicia el programador de tareas (schedule:work) en segundo plano.
+# 9. Inicia FrankenPHP.
