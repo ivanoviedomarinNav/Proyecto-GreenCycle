@@ -77,4 +77,21 @@ class TreeController extends Controller
             'tree' => new TreeResource($result['tree']),
         ]);
     }
+
+    /**
+     * POST /api/trees/{tree}/care
+     *
+     * 1) Propiedad (403) 2) Estado terminal (409) 3) Cooldown (409) 4) Cuidado (200).
+     */
+    public function care(Tree $tree, TreeCareService $service): JsonResponse
+    {
+        $this->authorize('care', $tree);
+
+        $tree = $service->care($tree);
+
+        return response()->json([
+            'message' => 'Cuidado aplicado con éxito',
+            'tree' => new TreeResource($tree),
+        ]);
+    }
 }
